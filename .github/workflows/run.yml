@@ -1,0 +1,62 @@
+name: SmartBuyCart7 Automation
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Run mode
+        required: true
+        default: leads
+        type: choice
+        options:
+          - leads
+          - ads
+          - backlinks
+          - performance
+          - all
+  schedule:
+    - cron: 30 3 * * *
+    - cron: 30 12 * * *
+
+jobs:
+  run-automation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: smartbuycart7-automation
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.11
+          cache: pip
+          cache-dependency-path: smartbuycart7-automation/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create directories
+        run: mkdir -p config logs
+
+      - name: Run automation
+        env:
+          META_APP_ID: META_APP_ID_SECRET
+          META_ACCESS_TOKEN: META_ACCESS_TOKEN_SECRET
+          META_AD_ACCOUNT_ID: META_AD_ACCOUNT_ID_SECRET
+          META_PAGE_ID: META_PAGE_ID_SECRET
+          GOOGLE_SHEET_ID: GOOGLE_SHEET_ID_SECRET
+          WHATSAPP_API_URL: WHATSAPP_API_URL_SECRET
+          WHATSAPP_API_KEY: WHATSAPP_API_KEY_SECRET
+        run: python run.py --mode leads
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automation-logs
+          path: smartbuycart7-automation/logs/
+          retention-days: 7
